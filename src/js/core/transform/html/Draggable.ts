@@ -139,6 +139,8 @@ export default class Draggable extends Transformable<Matrix, HTMLStorage> {
             cached: {}
         } as unknown as HTMLStorage;
 
+        this.fitCorners(toPoints(vertices));
+
         this.bindPress([...elements, controls]);
     }
 
@@ -1157,7 +1159,14 @@ export default class Draggable extends Transformable<Matrix, HTMLStorage> {
             });
         });
 
+        this.fitCorners(toPoints(vertices));
+
         return allHandles;
+    }
+
+    /** @internal */
+    protected handleSize(corner: Element) {
+        return parseFloat(window.getComputedStyle(corner).getPropertyValue('width')) || 0;
     }
 
     setTransformOrigin({ x, y, dx, dy }: TransformOriginParams = {}, pin = true) {

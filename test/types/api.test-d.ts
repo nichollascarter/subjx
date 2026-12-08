@@ -28,6 +28,7 @@ const options: DragOptions = {
     hitRadius: 8,
     boundsPadding: 'stroke',
     showHitAreas: true,
+    adaptiveHandles: false,
     guides: { targets: '.shape', bounds: '#paper', threshold: 8, snap: true },
     restrict: '#area',
     container: div,

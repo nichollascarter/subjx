@@ -65,7 +65,7 @@ import {
 import { adoptControls, readClasses } from './dom';
 import type { ControlsClasses } from './dom';
 import { RESIZE_KEYS, ROTATE_CURSOR, handleCursor, resizeCursor } from './cursors';
-import { handleFlags, handleKey, resizeAxes } from './handles';
+import { CORNER_HANDLES, cornersOverlap, handleFlags, handleKey, resizeAxes } from './handles';
 import { actionOf, isMimicked, startEventOf, endEventOf } from './actions';
 import { alignResize, alignPoint, clampResize, clampPoint } from './alignment';
 
@@ -207,6 +207,9 @@ export default abstract class Transformable<
 
     /** @internal */
     protected abstract getRestrictedBBox(): number[][];
+
+    /** @internal */
+    protected abstract handleSize(corner: Element): number;
 
     abstract getBoundingRect(elementOrMatrix?: Element | M | null, matrix?: M | null): number[][];
 
@@ -701,6 +704,48 @@ export default abstract class Transformable<
         }
 
         storage.activeHandle = handle;
+
+        if (!handle) this.toggleCorners(Boolean(storage.cornersHidden));
+    }
+
+    /** @internal */
+    protected handleParts(key: string): Element[] {
+        const hdl = this.storage.handles[key];
+
+        return hdl ? [hdl] : [];
+    }
+
+    /** @internal */
+    protected fitCorners({ tl, tr, bl }: Partial<Record<string, Point>>) {
+        const { options, storage } = this;
+        const corner = CORNER_HANDLES.map(key => storage.handles[key]).find(isDef);
+
+        if (!corner || !tl || !tr || !bl) return;
+
+        const hide = options.adaptiveHandles && cornersOverlap(
+            Math.hypot(tr.x - tl.x, tr.y - tl.y),
+            Math.hypot(bl.x - tl.x, bl.y - tl.y),
+            this.handleSize(corner),
+            Boolean(storage.cornersHidden)
+        );
+
+        this.toggleCorners(hide);
+    }
+
+    /** @internal */
+    private toggleCorners(hide: boolean) {
+        const { storage } = this;
+        const className = `${LIB_CLASS_PREFIX}hidden`;
+
+        storage.cornersHidden = hide;
+
+        CORNER_HANDLES.forEach((key) => {
+            const hidden = hide && storage.handles[key] !== storage.activeHandle;
+
+            this.handleParts(key).forEach(part => (
+                hidden ? addClass(part, className) : removeClass(part, className)
+            ));
+        });
     }
 
     /** @internal */

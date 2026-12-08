@@ -1,5 +1,5 @@
 import { helper } from '../src/js/core/Helper';
-import { handleFlags, handleKey, resizeAxes } from '../src/js/core/transform/transformable/handles';
+import { cornersOverlap, handleFlags, handleKey, resizeAxes } from '../src/js/core/transform/transformable/handles';
 import { actionOf, isMimicked, startEventOf, endEventOf } from '../src/js/core/transform/transformable/actions';
 import { alignResize, alignPoint, clampResize, clampPoint } from '../src/js/core/transform/transformable/alignment';
 import { overflowPoint } from '../src/js/core/transform/restrict';
@@ -42,6 +42,18 @@ describe('handles', () => {
         expect(resizeAxes(helper(handles.mr), handles)).toEqual({ x: true, y: false });
         expect(resizeAxes(helper(handles.tc), handles)).toEqual({ x: false, y: true });
         expect(resizeAxes(helper(handles.rotator), handles)).toEqual({ x: false, y: false });
+    });
+
+    it('finds corners that would crowd the edge midpoints', () => {
+        expect(cornersOverlap(19, 100, 8)).toBe(true);
+        expect(cornersOverlap(100, 19, 8)).toBe(true);
+        expect(cornersOverlap(20, 20, 8)).toBe(false);
+        expect(cornersOverlap(0, 0, 0)).toBe(false);
+    });
+
+    it('shows hidden corners again only past a wider threshold', () => {
+        expect(cornersOverlap(22, 100, 8, true)).toBe(true);
+        expect(cornersOverlap(24, 100, 8, true)).toBe(false);
     });
 });
 
