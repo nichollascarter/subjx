@@ -1005,6 +1005,7 @@ const normalizeOptions = (options, elements) => {
     hitRadius = 0,
     boundsPadding = 0,
     showHitAreas = false,
+    adaptiveHandles = true,
     guides = false,
     rotatable = true,
     scalable = false,
@@ -1046,6 +1047,7 @@ const normalizeOptions = (options, elements) => {
     hitRadius: Math.max(0, Number(hitRadius) || 0),
     boundsPadding: boundsPadding === 'stroke' ? 'stroke' : Math.max(0, Number(boundsPadding) || 0),
     showHitAreas: Boolean(showHitAreas),
+    adaptiveHandles: Boolean(adaptiveHandles),
     guides: guides === true ? {} : guides && typeof guides === 'object' ? guides : null,
     rotatable,
     scalable,
@@ -1158,6 +1160,7 @@ const ON_BOTTOM = [BOTTOM_RIGHT, BOTTOM_CENTER, BOTTOM_LEFT, BOTTOM_EDGE];
 const WIDTH_ONLY = [MIDDLE_LEFT, MIDDLE_RIGHT, LEFT_EDGE, RIGHT_EDGE];
 const HEIGHT_ONLY = [TOP_CENTER, BOTTOM_CENTER, BOTTOM_EDGE, TOP_EDGE];
 const POINTS = [START_POINT$1, END_POINT$1];
+const CORNER_HANDLES = [TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT];
 const RESIZE_X = [MIDDLE_LEFT, MIDDLE_RIGHT, TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT, LEFT_EDGE, RIGHT_EDGE];
 const RESIZE_Y = [BOTTOM_RIGHT, BOTTOM_LEFT, BOTTOM_CENTER, TOP_RIGHT, TOP_LEFT, TOP_CENTER, TOP_EDGE, BOTTOM_EDGE];
 const matcher = (handle, handles) => {
@@ -1200,6 +1203,9 @@ const resizeAxes = (handle, handles) => {
     y: some(RESIZE_Y)
   };
 };
+const HIDE_CORNERS_AT = 2.5;
+const SHOW_CORNERS_AT = 3;
+const cornersOverlap = (width, height, handleSize, hidden = false) => handleSize > 0 && Math.min(width, height) < handleSize * (hidden ? SHOW_CORNERS_AT : HIDE_CORNERS_AT);
 
 const START_EVENTS = {
   [E_RESIZE$1]: E_RESIZE_START,
@@ -1487,6 +1493,8 @@ class Transformable extends SubjectModel {
 
   /** @internal */
   processActions(_actionName) {}
+
+  /** @internal */
 
   /** @internal */
 
@@ -2081,6 +2089,42 @@ class Transformable extends SubjectModel {
       removeClass(wrapper, `${LIB_CLASS_PREFIX}acting`);
     }
     storage.activeHandle = handle;
+    if (!handle) this.toggleCorners(Boolean(storage.cornersHidden));
+  }
+
+  /** @internal */
+  handleParts(key) {
+    const hdl = this.storage.handles[key];
+    return hdl ? [hdl] : [];
+  }
+
+  /** @internal */
+  fitCorners({
+    tl,
+    tr,
+    bl
+  }) {
+    const {
+      options,
+      storage
+    } = this;
+    const corner = CORNER_HANDLES.map(key => storage.handles[key]).find(isDef);
+    if (!corner || !tl || !tr || !bl) return;
+    const hide = options.adaptiveHandles && cornersOverlap(Math.hypot(tr.x - tl.x, tr.y - tl.y), Math.hypot(bl.x - tl.x, bl.y - tl.y), this.handleSize(corner), Boolean(storage.cornersHidden));
+    this.toggleCorners(hide);
+  }
+
+  /** @internal */
+  toggleCorners(hide) {
+    const {
+      storage
+    } = this;
+    const className = `${LIB_CLASS_PREFIX}hidden`;
+    storage.cornersHidden = hide;
+    CORNER_HANDLES.forEach(key => {
+      const hidden = hide && storage.handles[key] !== storage.activeHandle;
+      this.handleParts(key).forEach(part => hidden ? addClass(part, className) : removeClass(part, className));
+    });
   }
 
   /** @internal */
@@ -2919,6 +2963,7 @@ class Draggable extends Transformable {
       },
       cached: {}
     };
+    this.fitCorners(toPoints(vertices));
     this.bindPress([...elements, controls]);
   }
 
@@ -3798,7 +3843,13 @@ class Draggable extends Transformable {
         transform: `translate(${point[0]}px, ${point[1]}px)`
       });
     });
+    this.fitCorners(toPoints(vertices));
     return allHandles;
+  }
+
+  /** @internal */
+  handleSize(corner) {
+    return parseFloat(window.getComputedStyle(corner).getPropertyValue('width')) || 0;
   }
   setTransformOrigin({
     x,
@@ -5813,6 +5864,7 @@ class DraggableSVG extends Transformable {
       hitOverlay
     };
     if (this.storage.center.isShifted) this.anchorOrigin(origin);
+    this.fitCorners(vertices);
     this.syncHitAreas();
     this.bindPress([...elements, controls]);
   }
@@ -6749,6 +6801,7 @@ class DraggableSVG extends Transformable {
         cy: point.y
       });
     });
+    this.fitCorners(nextVertices);
     this.syncHitAreas();
     return handlesVertices;
   }
@@ -6880,6 +6933,29 @@ class DraggableSVG extends Transformable {
   }
 
   /** @internal */
+  handleSize(corner) {
+    const {
+      storage: {
+        hitAreas,
+        controls
+      },
+      options: {
+        hitRadius
+      }
+    } = this;
+    const radius = parseFloat(window.getComputedStyle(corner).getPropertyValue('r')) || Number(corner.getAttribute('r')) || 0;
+    const hitSize = hitAreas && hitRadius ? 2 * hitRadius / screenScale(controls) : 0;
+    return Math.max(2 * radius, hitSize);
+  }
+
+  /** @internal */
+  handleParts(key) {
+    var _this$storage$hitArea;
+    const area = (_this$storage$hitArea = this.storage.hitAreas) === null || _this$storage$hitArea === void 0 ? void 0 : _this$storage$hitArea[key];
+    return area ? [...super.handleParts(key), area] : super.handleParts(key);
+  }
+
+  /** @internal */
   syncHitAreas() {
     const {
       storage: {
@@ -6905,7 +6981,7 @@ class DraggableSVG extends Transformable {
       };
       const path = outlineToPath(hitAreaOutline(key, center, corners, radius));
       area.setAttribute('d', path);
-      outlines.push(path);
+      if (!hdl.classList.contains(`${LIB_CLASS_PREFIX}hidden`)) outlines.push(path);
     });
     if (hitOverlay) hitOverlay.setAttribute('d', outlines.join(''));
   }

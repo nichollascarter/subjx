@@ -228,7 +228,7 @@
   }
   function _superPropGet(t, o, e, r) {
     var p = _get(_getPrototypeOf(t.prototype ), o, e);
-    return "function" == typeof p ? function (t) {
+    return 2 & r && "function" == typeof p ? function (t) {
       return p.apply(e, t);
     } : p;
   }
@@ -1429,6 +1429,8 @@
       boundsPadding = _options$boundsPaddin === void 0 ? 0 : _options$boundsPaddin,
       _options$showHitAreas = options.showHitAreas,
       showHitAreas = _options$showHitAreas === void 0 ? false : _options$showHitAreas,
+      _options$adaptiveHand = options.adaptiveHandles,
+      adaptiveHandles = _options$adaptiveHand === void 0 ? true : _options$adaptiveHand,
       _options$guides = options.guides,
       guides = _options$guides === void 0 ? false : _options$guides,
       _options$rotatable = options.rotatable,
@@ -1478,6 +1480,7 @@
       hitRadius: Math.max(0, Number(hitRadius) || 0),
       boundsPadding: boundsPadding === 'stroke' ? 'stroke' : Math.max(0, Number(boundsPadding) || 0),
       showHitAreas: Boolean(showHitAreas),
+      adaptiveHandles: Boolean(adaptiveHandles),
       guides: guides === true ? {} : guides && _typeof(guides) === 'object' ? guides : null,
       rotatable: rotatable,
       scalable: scalable,
@@ -1615,6 +1618,7 @@
   var WIDTH_ONLY = [MIDDLE_LEFT, MIDDLE_RIGHT, LEFT_EDGE, RIGHT_EDGE];
   var HEIGHT_ONLY = [TOP_CENTER, BOTTOM_CENTER, BOTTOM_EDGE, TOP_EDGE];
   var POINTS = [START_POINT$1, END_POINT$1];
+  var CORNER_HANDLES = [TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT];
   var RESIZE_X = [MIDDLE_LEFT, MIDDLE_RIGHT, TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT, LEFT_EDGE, RIGHT_EDGE];
   var RESIZE_Y = [BOTTOM_RIGHT, BOTTOM_LEFT, BOTTOM_CENTER, TOP_RIGHT, TOP_LEFT, TOP_CENTER, TOP_EDGE, BOTTOM_EDGE];
   var matcher = function matcher(handle, handles) {
@@ -1658,6 +1662,12 @@
       x: some(RESIZE_X),
       y: some(RESIZE_Y)
     };
+  };
+  var HIDE_CORNERS_AT = 2.5;
+  var SHOW_CORNERS_AT = 3;
+  var cornersOverlap = function cornersOverlap(width, height, handleSize) {
+    var hidden = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : false;
+    return handleSize > 0 && Math.min(width, height) < handleSize * (hidden ? SHOW_CORNERS_AT : HIDE_CORNERS_AT);
   };
 
   var START_EVENTS = _defineProperty(_defineProperty(_defineProperty({}, E_RESIZE$1, E_RESIZE_START), E_ROTATE$1, E_ROTATE_START), E_DRAG$1, E_DRAG_START);
@@ -1889,7 +1899,7 @@
       EMITTER_EVENTS$1.forEach(function (eventName) {
         return _this.eventDispatcher.registerEvent(eventName);
       });
-      _superPropGet((Transformable), "enable", _this)([options]);
+      _superPropGet((Transformable), "enable", _this, 3)([options]);
       return _this;
     }
 
@@ -1942,7 +1952,7 @@
           delta: radians
         }, rest);
         this.proxyMethods.onRotate.call(this, finalArgs);
-        _superPropGet(Transformable, "emitEvent", this)([E_ROTATE$1, finalArgs]);
+        _superPropGet(Transformable, "emitEvent", this, 3)([E_ROTATE$1, finalArgs]);
       }
 
       /** @internal */
@@ -1962,7 +1972,7 @@
           dy: dy
         }, rest);
         this.proxyMethods.onResize.call(this, finalArgs);
-        _superPropGet(Transformable, "emitEvent", this)([E_RESIZE$1, finalArgs]);
+        _superPropGet(Transformable, "emitEvent", this, 3)([E_RESIZE$1, finalArgs]);
       }
 
       /** @internal */
@@ -2130,7 +2140,7 @@
           dy: dy
         }, this.pointerArgs());
         this.proxyMethods.onResize.call(this, finalArgs);
-        _superPropGet(Transformable, "emitEvent", this)([E_RESIZE$1, finalArgs]);
+        _superPropGet(Transformable, "emitEvent", this, 3)([E_RESIZE$1, finalArgs]);
       }
 
       /** @internal */
@@ -2231,7 +2241,7 @@
         var nextArgs = _objectSpread2(_objectSpread2({}, args), next);
         this.cacheDist(next);
         elements.forEach(function (element) {
-          return _superPropGet(Transformable, "drag", _this4)([_objectSpread2({
+          return _superPropGet(Transformable, "drag", _this4, 3)([_objectSpread2({
             element: element
           }, nextArgs)]);
         });
@@ -2362,7 +2372,7 @@
         if (!doDrag) this.setActiveHandle(handle[0]);
         var actionName = actionOf(flags);
         var startEvent = startEventOf(actionName);
-        if (startEvent) _superPropGet(Transformable, "emitEvent", this)([startEvent, {
+        if (startEvent) _superPropGet(Transformable, "emitEvent", this, 3)([startEvent, {
           clientX: clientX,
           clientY: clientY
         }]);
@@ -2447,7 +2457,7 @@
         };
         proxyMethods.onDrop.call(this, eventArgs);
         var endEvent = endEventOf(actionName);
-        if (endEvent) _superPropGet(Transformable, "emitEvent", this)([endEvent, eventArgs]);
+        if (endEvent) _superPropGet(Transformable, "emitEvent", this, 3)([endEvent, eventArgs]);
         observable.notify(ON_APPLY, this.observer, {
           clientX: clientX,
           clientY: clientY,
@@ -2497,13 +2507,55 @@
           removeClass(wrapper, "".concat(LIB_CLASS_PREFIX, "acting"));
         }
         storage.activeHandle = handle;
+        if (!handle) this.toggleCorners(Boolean(storage.cornersHidden));
+      }
+
+      /** @internal */
+    }, {
+      key: "handleParts",
+      value: function handleParts(key) {
+        var hdl = this.storage.handles[key];
+        return hdl ? [hdl] : [];
+      }
+
+      /** @internal */
+    }, {
+      key: "fitCorners",
+      value: function fitCorners(_ref10) {
+        var tl = _ref10.tl,
+          tr = _ref10.tr,
+          bl = _ref10.bl;
+        var options = this.options,
+          storage = this.storage;
+        var corner = CORNER_HANDLES.map(function (key) {
+          return storage.handles[key];
+        }).find(isDef);
+        if (!corner || !tl || !tr || !bl) return;
+        var hide = options.adaptiveHandles && cornersOverlap(Math.hypot(tr.x - tl.x, tr.y - tl.y), Math.hypot(bl.x - tl.x, bl.y - tl.y), this.handleSize(corner), Boolean(storage.cornersHidden));
+        this.toggleCorners(hide);
+      }
+
+      /** @internal */
+    }, {
+      key: "toggleCorners",
+      value: function toggleCorners(hide) {
+        var _this7 = this;
+        var storage = this.storage;
+        var className = "".concat(LIB_CLASS_PREFIX, "hidden");
+        storage.cornersHidden = hide;
+        CORNER_HANDLES.forEach(function (key) {
+          var hidden = hide && storage.handles[key] !== storage.activeHandle;
+          _this7.handleParts(key).forEach(function (part) {
+            return hidden ? addClass(part, className) : removeClass(part, className);
+          });
+        });
       }
 
       /** @internal */
     }, {
       key: "compute",
       value: function compute(e, elements) {
-        var _this7 = this;
+        var _this8 = this;
         var _this$storage5 = this.storage,
           _this$storage6 = _this$storage5 === void 0 ? {} : _this$storage5,
           handles = _this$storage6.handles,
@@ -2527,21 +2579,21 @@
           bx = _this$pointToControls2.x,
           by = _this$pointToControls2.y;
         elements.forEach(function (element) {
-          var _this7$getElementStat = _this7.getElementState(element, {
+          var _this8$getElementStat = _this8.getElementState(element, {
               revX: revX,
               revY: revY,
               doW: doW,
               doH: doH
             }),
-            transform = _this7$getElementStat.transform,
-            nextData = _objectWithoutProperties(_this7$getElementStat, _excluded4$1);
-          var _this7$pointToTransfo = _this7.pointToTransform({
+            transform = _this8$getElementStat.transform,
+            nextData = _objectWithoutProperties(_this8$getElementStat, _excluded4$1);
+          var _this8$pointToTransfo = _this8.pointToTransform({
               x: x,
               y: y,
               matrix: transform.ctm
             }),
-            ex = _this7$pointToTransfo.x,
-            ey = _this7$pointToTransfo.y;
+            ex = _this8$pointToTransfo.x,
+            ey = _this8$pointToTransfo.y;
           data.set(element, _objectSpread2(_objectSpread2(_objectSpread2({}, data.get(element)), nextData), {}, {
             transform: transform,
             cx: ex,
@@ -2640,25 +2692,25 @@
     }, {
       key: "prepareState",
       value: function prepareState() {
-        var _this8 = this;
+        var _this9 = this;
         var flags = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : NO_FLAGS;
         var elements = this.elements,
           storage = this.storage,
           data = this.storage.data;
         var commonState = this.getCommonState();
         elements.forEach(function (element) {
-          data.set(element, _objectSpread2(_objectSpread2({}, data.get(element)), _this8.getElementState(element, flags)));
+          data.set(element, _objectSpread2(_objectSpread2({}, data.get(element)), _this9.getElementState(element, flags)));
         });
         this.storage = _objectSpread2(_objectSpread2({}, storage), commonState);
       }
     }, {
       key: "notifyMove",
-      value: function notifyMove(_ref10) {
-        var _this9 = this;
-        var dx = _ref10.dx,
-          dy = _ref10.dy;
+      value: function notifyMove(_ref11) {
+        var _this0 = this;
+        var dx = _ref11.dx,
+          dy = _ref11.dy;
         this.elements.forEach(function (element) {
-          return _superPropGet(Transformable, "drag", _this9)([{
+          return _superPropGet(Transformable, "drag", _this0, 3)([{
             element: element,
             dx: dx,
             dy: dy
@@ -2671,16 +2723,16 @@
       }
     }, {
       key: "notifyRotate",
-      value: function notifyRotate(_ref11) {
-        var _this0 = this;
-        var radians = _ref11.radians,
-          rest = _objectWithoutProperties(_ref11, _excluded5);
+      value: function notifyRotate(_ref12) {
+        var _this1 = this;
+        var radians = _ref12.radians,
+          rest = _objectWithoutProperties(_ref12, _excluded5);
         var elements = this.elements,
           _this$options5 = this.options,
           _this$options6 = _this$options5 === void 0 ? {} : _this$options5,
           angle = _this$options6.snap.angle;
         elements.forEach(function (element) {
-          return _this0.rotate(_objectSpread2({
+          return _this1.rotate(_objectSpread2({
             element: element,
             radians: snapToGrid(radians, angle)
           }, rest));
@@ -2691,18 +2743,18 @@
       }
     }, {
       key: "notifyResize",
-      value: function notifyResize(_ref12) {
-        var _this1 = this;
-        var dx = _ref12.dx,
-          dy = _ref12.dy,
-          revX = _ref12.revX,
-          revY = _ref12.revY,
-          dox = _ref12.dox,
-          doy = _ref12.doy;
+      value: function notifyResize(_ref13) {
+        var _this10 = this;
+        var dx = _ref13.dx,
+          dy = _ref13.dy,
+          revX = _ref13.revX,
+          revY = _ref13.revY,
+          dox = _ref13.dox,
+          doy = _ref13.doy;
         this.elements.forEach(function (element) {
-          return _this1.resize(_objectSpread2({
+          return _this10.resize(_objectSpread2({
             element: element
-          }, _this1.localDelta(element, {
+          }, _this10.localDelta(element, {
             dx: dx,
             dy: dy
           }, {
@@ -2719,21 +2771,21 @@
       }
     }, {
       key: "notifyApply",
-      value: function notifyApply(_ref13) {
-        var _this10 = this;
-        var clientX = _ref13.clientX,
-          clientY = _ref13.clientY,
-          actionName = _ref13.actionName,
-          triggerEvent = _ref13.triggerEvent;
+      value: function notifyApply(_ref14) {
+        var _this11 = this;
+        var clientX = _ref14.clientX,
+          clientY = _ref14.clientY,
+          actionName = _ref14.actionName,
+          triggerEvent = _ref14.triggerEvent;
         this.proxyMethods.onDrop.call(this, {
           clientX: clientX,
           clientY: clientY
         });
         if (triggerEvent) {
           this.elements.forEach(function (element) {
-            return _this10.applyTransformToElement(element, actionName);
+            return _this11.applyTransformToElement(element, actionName);
           });
-          _superPropGet(Transformable, "emitEvent", this)(["".concat(actionName, "End"), {
+          _superPropGet(Transformable, "emitEvent", this, 3)(["".concat(actionName, "End"), {
             clientX: clientX,
             clientY: clientY
           }]);
@@ -2741,31 +2793,31 @@
       }
     }, {
       key: "notifyGetState",
-      value: function notifyGetState(_ref14) {
-        var _this11 = this;
-        var clientX = _ref14.clientX,
-          clientY = _ref14.clientY,
-          actionName = _ref14.actionName,
-          triggerEvent = _ref14.triggerEvent,
-          rest = _objectWithoutProperties(_ref14, _excluded6);
+      value: function notifyGetState(_ref15) {
+        var _this12 = this;
+        var clientX = _ref15.clientX,
+          clientY = _ref15.clientY,
+          actionName = _ref15.actionName,
+          triggerEvent = _ref15.triggerEvent,
+          rest = _objectWithoutProperties(_ref15, _excluded6);
         if (!triggerEvent) return;
         var elements = this.elements,
           data = this.storage.data;
         elements.forEach(function (element) {
-          data.set(element, _objectSpread2(_objectSpread2({}, data.get(element)), _this11.getElementState(element, rest)));
+          data.set(element, _objectSpread2(_objectSpread2({}, data.get(element)), _this12.getElementState(element, rest)));
         });
         this.storage = _objectSpread2(_objectSpread2({}, this.storage), this.getCommonState());
-        _superPropGet(Transformable, "emitEvent", this)(["".concat(actionName, "Start"), {
+        _superPropGet(Transformable, "emitEvent", this, 3)(["".concat(actionName, "Start"), {
           clientX: clientX,
           clientY: clientY
         }]);
       }
     }, {
       key: "subscribe",
-      value: function subscribe(_ref15) {
-        var resize = _ref15.resize,
-          move = _ref15.move,
-          rotate = _ref15.rotate;
+      value: function subscribe(_ref16) {
+        var resize = _ref16.resize,
+          move = _ref16.move,
+          rotate = _ref16.rotate;
         var ob = this.observable,
           observer = this.observer;
         if (move || resize || rotate) {
@@ -2878,10 +2930,10 @@
         if (center.isShifted && !changed.some(function (key) {
           return ORIGIN_OPTIONS.includes(key);
         })) {
-          var _ref16 = Array.isArray(transformOrigin) ? transformOrigin : [transformOrigin.x, transformOrigin.y],
-            _ref17 = _slicedToArray(_ref16, 2),
-            _x = _ref17[0],
-            _y = _ref17[1];
+          var _ref17 = Array.isArray(transformOrigin) ? transformOrigin : [transformOrigin.x, transformOrigin.y],
+            _ref18 = _slicedToArray(_ref17, 2),
+            _x = _ref18[0],
+            _y = _ref18[1];
           this.setTransformOrigin({
             x: _x,
             y: _y
@@ -2892,10 +2944,10 @@
       }
     }, {
       key: "exeDrag",
-      value: function exeDrag(_ref18) {
-        var _this12 = this;
-        var dx = _ref18.dx,
-          dy = _ref18.dy;
+      value: function exeDrag(_ref19) {
+        var _this13 = this;
+        var dx = _ref19.dx,
+          dy = _ref19.dy;
         var elements = this.elements,
           _this$options7 = this.options,
           draggable = _this$options7.draggable,
@@ -2908,27 +2960,27 @@
           dy: dy
         };
         elements.forEach(function (element) {
-          _superPropGet(Transformable, "drag", _this12)([_objectSpread2({
+          _superPropGet(Transformable, "drag", _this13, 3)([_objectSpread2({
             element: element
           }, delta)]);
-          _this12.applyTransformToElement(element, E_DRAG$1);
+          _this13.applyTransformToElement(element, E_DRAG$1);
         });
         this.processControlsMove(delta);
       }
     }, {
       key: "exeResize",
-      value: function exeResize(_ref19) {
-        var _this13 = this;
-        var dx = _ref19.dx,
-          dy = _ref19.dy,
-          _ref19$revX = _ref19.revX,
-          revX = _ref19$revX === void 0 ? false : _ref19$revX,
-          _ref19$revY = _ref19.revY,
-          revY = _ref19$revY === void 0 ? false : _ref19$revY,
-          _ref19$doW = _ref19.doW,
-          doW = _ref19$doW === void 0 ? false : _ref19$doW,
-          _ref19$doH = _ref19.doH,
-          doH = _ref19$doH === void 0 ? false : _ref19$doH;
+      value: function exeResize(_ref20) {
+        var _this14 = this;
+        var dx = _ref20.dx,
+          dy = _ref20.dy,
+          _ref20$revX = _ref20.revX,
+          revX = _ref20$revX === void 0 ? false : _ref20$revX,
+          _ref20$revY = _ref20.revY,
+          revY = _ref20$revY === void 0 ? false : _ref20$revY,
+          _ref20$doW = _ref20.doW,
+          doW = _ref20$doW === void 0 ? false : _ref20$doW,
+          _ref20$doH = _ref20.doH,
+          doH = _ref20$doH === void 0 ? false : _ref20$doH;
         var elements = this.elements,
           resizable = this.options.resizable;
         if (!resizable) return;
@@ -2939,12 +2991,12 @@
           doH: doH
         });
         elements.forEach(function (element) {
-          _this13.resize({
+          _this14.resize({
             element: element,
             dx: dx,
             dy: dy
           });
-          _this13.applyTransformToElement(element, E_RESIZE$1);
+          _this14.applyTransformToElement(element, E_RESIZE$1);
         });
         this.processControlsMove({
           dx: dx,
@@ -2953,19 +3005,19 @@
       }
     }, {
       key: "exeRotate",
-      value: function exeRotate(_ref20) {
-        var _this14 = this;
-        var delta = _ref20.delta;
+      value: function exeRotate(_ref21) {
+        var _this15 = this;
+        var delta = _ref21.delta;
         var elements = this.elements,
           rotatable = this.options.rotatable;
         if (!rotatable) return;
         this.prepareState();
         elements.forEach(function (element) {
-          _this14.rotate({
+          _this15.rotate({
             element: element,
             radians: delta
           });
-          _this14.applyTransformToElement(element, E_ROTATE$1);
+          _this15.applyTransformToElement(element, E_ROTATE$1);
         });
         this.processControlsRotate({
           radians: delta
@@ -3436,6 +3488,7 @@
           },
           cached: {}
         };
+        this.fitCorners(toPoints(vertices));
         this.bindPress([].concat(_toConsumableArray(elements), [controls]));
       }
 
@@ -4334,7 +4387,15 @@
             transform: "translate(".concat(point[0], "px, ").concat(point[1], "px)")
           });
         });
+        this.fitCorners(toPoints(vertices));
         return allHandles;
+      }
+
+      /** @internal */
+    }, {
+      key: "handleSize",
+      value: function handleSize(corner) {
+        return parseFloat(window.getComputedStyle(corner).getPropertyValue('width')) || 0;
       }
     }, {
       key: "setTransformOrigin",
@@ -6562,6 +6623,7 @@
           hitOverlay: hitOverlay
         };
         if (this.storage.center.isShifted) this.anchorOrigin(origin);
+        this.fitCorners(vertices);
         this.syncHitAreas();
         this.bindPress([].concat(_toConsumableArray(elements), [controls]));
       }
@@ -7457,6 +7519,7 @@
             cy: point.y
           });
         });
+        this.fitCorners(nextVertices);
         this.syncHitAreas();
         return handlesVertices;
       }
@@ -7594,13 +7657,35 @@
 
       /** @internal */
     }, {
+      key: "handleSize",
+      value: function handleSize(corner) {
+        var _this$storage19 = this.storage,
+          hitAreas = _this$storage19.hitAreas,
+          controls = _this$storage19.controls,
+          hitRadius = this.options.hitRadius;
+        var radius = parseFloat(window.getComputedStyle(corner).getPropertyValue('r')) || Number(corner.getAttribute('r')) || 0;
+        var hitSize = hitAreas && hitRadius ? 2 * hitRadius / screenScale(controls) : 0;
+        return Math.max(2 * radius, hitSize);
+      }
+
+      /** @internal */
+    }, {
+      key: "handleParts",
+      value: function handleParts(key) {
+        var _this$storage$hitArea;
+        var area = (_this$storage$hitArea = this.storage.hitAreas) === null || _this$storage$hitArea === void 0 ? void 0 : _this$storage$hitArea[key];
+        return area ? [].concat(_toConsumableArray(_superPropGet(DraggableSVG, "handleParts", this, 3)([key])), [area]) : _superPropGet(DraggableSVG, "handleParts", this, 3)([key]);
+      }
+
+      /** @internal */
+    }, {
       key: "syncHitAreas",
       value: function syncHitAreas() {
-        var _this$storage19 = this.storage,
-          controls = _this$storage19.controls,
-          handles = _this$storage19.handles,
-          hitAreas = _this$storage19.hitAreas,
-          hitOverlay = _this$storage19.hitOverlay,
+        var _this$storage20 = this.storage,
+          controls = _this$storage20.controls,
+          handles = _this$storage20.handles,
+          hitAreas = _this$storage20.hitAreas,
+          hitOverlay = _this$storage20.hitOverlay,
           hitRadius = this.options.hitRadius;
         if (!hitAreas) return;
         var corners = readCorners(handles.te, handles.be);
@@ -7618,7 +7703,7 @@
           };
           var path = outlineToPath(hitAreaOutline(key, center, corners, radius));
           area.setAttribute('d', path);
-          outlines.push(path);
+          if (!hdl.classList.contains("".concat(LIB_CLASS_PREFIX, "hidden"))) outlines.push(path);
         });
         if (hitOverlay) hitOverlay.setAttribute('d', outlines.join(''));
       }
@@ -7633,14 +7718,14 @@
         var pin = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : true;
         var elements = this.elements,
           storage = this.storage,
-          _this$storage20 = this.storage,
-          _this$storage21 = _this$storage20 === void 0 ? {} : _this$storage20,
-          controls = _this$storage21.controls,
-          _this$storage21$handl = _this$storage21.handles,
-          _this$storage21$handl2 = _this$storage21$handl === void 0 ? {} : _this$storage21$handl,
-          handle = _this$storage21$handl2.center,
-          radius = _this$storage21$handl2.radius,
-          center = _this$storage21.center,
+          _this$storage21 = this.storage,
+          _this$storage22 = _this$storage21 === void 0 ? {} : _this$storage21,
+          controls = _this$storage22.controls,
+          _this$storage22$handl = _this$storage22.handles,
+          _this$storage22$handl2 = _this$storage22$handl === void 0 ? {} : _this$storage22$handl,
+          handle = _this$storage22$handl2.center,
+          radius = _this$storage22$handl2.radius,
+          center = _this$storage22.center,
           _this$options13 = this.options,
           container = _this$options13.container,
           isGrouped = _this$options13.isGrouped;
@@ -7677,15 +7762,15 @@
     }, {
       key: "fitControlsToSize",
       value: function fitControlsToSize() {
-        var _this$storage22 = this.storage,
-          controls = _this$storage22.controls,
-          _this$storage22$cente = _this$storage22.center,
-          _this$storage22$cente2 = _this$storage22$cente === void 0 ? {} : _this$storage22$cente,
-          isShifted = _this$storage22$cente2.isShifted,
-          _this$storage22$trans = _this$storage22.transformOrigin,
-          _this$storage22$trans2 = _this$storage22$trans === void 0 ? {} : _this$storage22$trans,
-          originX = _this$storage22$trans2.x,
-          originY = _this$storage22$trans2.y;
+        var _this$storage23 = this.storage,
+          controls = _this$storage23.controls,
+          _this$storage23$cente = _this$storage23.center,
+          _this$storage23$cente2 = _this$storage23$cente === void 0 ? {} : _this$storage23$cente,
+          isShifted = _this$storage23$cente2.isShifted,
+          _this$storage23$trans = _this$storage23.transformOrigin,
+          _this$storage23$trans2 = _this$storage23$trans === void 0 ? {} : _this$storage23$trans,
+          originX = _this$storage23$trans2.x,
+          originY = _this$storage23$trans2.y;
         var controlsMatrix = getTransformToElement(controls, controls.parentNode);
         var _ref31 = this.anchoredOrigin() || pointTo(controlsMatrix, originX, originY),
           dx = _ref31.x,

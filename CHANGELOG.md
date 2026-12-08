@@ -1,3 +1,10 @@
+# [2.2.0](https://github.com/nichollascarter/subjx/compare/v2.1.0...v2.2.0) (2026-12-08)
+
+
+### Features
+
+* **transform:** adaptiveHandles hides corner handles that crowd the edge midpoints ([#112](https://github.com/nichollascarter/subjx/issues/112)) ([357eab8](https://github.com/nichollascarter/subjx/commit/357eab85a7260077ecf893e973d030ba4de1ac95))
+
 # [2.1.0](https://github.com/nichollascarter/subjx/compare/v2.0.2...v2.1.0) (2026-11-17)
 
 
