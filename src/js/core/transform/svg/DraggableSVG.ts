@@ -19,6 +19,7 @@ import type { Box, GuideLine, GuideState } from '../guides';
 import type { Restriction } from '../restrict';
 import { hitAreaOutline, outlineToPath } from './hit-areas';
 import {
+    LIB_CLASS_PREFIX,
     THEME_COLOR,
     EVENT_EMITTER_CONSTANTS,
     TRANSFORM_HANDLES_CONSTANTS
@@ -167,6 +168,7 @@ export default class DraggableSVG extends Transformable<DOMMatrix, SVGStorage> {
 
         if (this.storage.center.isShifted) this.anchorOrigin(origin);
 
+        this.fitCorners(vertices);
         this.syncHitAreas();
 
         this.bindPress([...elements, controls]);
@@ -1171,6 +1173,7 @@ export default class DraggableSVG extends Transformable<DOMMatrix, SVGStorage> {
             setAttributes(hdl, { cx: point.x, cy: point.y });
         });
 
+        this.fitCorners(nextVertices);
         this.syncHitAreas();
 
         return handlesVertices;
@@ -1330,6 +1333,24 @@ export default class DraggableSVG extends Transformable<DOMMatrix, SVGStorage> {
     }
 
     /** @internal */
+    protected handleSize(corner: Element) {
+        const { storage: { hitAreas, controls }, options: { hitRadius } } = this;
+
+        const radius = parseFloat(window.getComputedStyle(corner).getPropertyValue('r')) ||
+            Number(corner.getAttribute('r')) || 0;
+        const hitSize = hitAreas && hitRadius ? 2 * hitRadius / screenScale(controls) : 0;
+
+        return Math.max(2 * radius, hitSize);
+    }
+
+    /** @internal */
+    protected handleParts(key: string): Element[] {
+        const area = this.storage.hitAreas?.[key];
+
+        return area ? [...super.handleParts(key), area] : super.handleParts(key);
+    }
+
+    /** @internal */
     private syncHitAreas() {
         const {
             storage: {
@@ -1360,7 +1381,7 @@ export default class DraggableSVG extends Transformable<DOMMatrix, SVGStorage> {
             const path = outlineToPath(hitAreaOutline(key, center, corners, radius));
 
             area.setAttribute('d', path);
-            outlines.push(path);
+            if (!hdl!.classList.contains(`${LIB_CLASS_PREFIX}hidden`)) outlines.push(path);
         });
 
         if (hitOverlay) hitOverlay.setAttribute('d', outlines.join(''));

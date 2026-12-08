@@ -193,6 +193,7 @@ reported as a resize (`resizeStart`, `resize`, `resizeEnd`, `onResize`).
 | **handles** | Resize handles to show: `tl`, `tc`, `tr`, `ml`, `mr`, `bl`, `bc`, `br`, edges `te`, `be`, `le`, `re`, line endpoints `p1`, `p2`; edges left out stay visible but ignore the pointer | `Array<string>` | all |
 | **hitRadius** | Extra grab area around handles and edges, in screen pixels (SVG). Inside the box an area goes at most a quarter of the box size deep, so a narrow element can still be dragged by its middle | `number` | 0 |
 | **boundsPadding** | Grows the frame and the handles around each element: a number pads the box by that many units of the element, `'stroke'` wraps the painted stroke, including the strokes inside a group. Moving, resizing and rotating still use the element geometry (SVG) | `number` \| `'stroke'` | 0 |
+| **adaptiveHandles** | Hides the corner handles while the box is narrower or lower than 2.5 handle sizes, so they do not crowd the edge midpoints, and shows them again above 3 sizes. The size is the larger of the handle diameter (CSS `r` of `.sjx-svg-hdl` or width of `.sjx-hdl`) and the `hitRadius` area. The corner being dragged stays until it is released. After zooming the container call `fitControlsToSize()` | `boolean` | true |
 | **showHitAreas** | Keeps grab areas visible, e.g. to tune `hitRadius` (SVG) | `boolean` | false |
 | **guides** | Alignment guides and snapping to other elements and the container (SVG), see below | `boolean` \| `object` | false |
 
@@ -218,7 +219,7 @@ Behavior options (`axis`, `snap`, `each`, `proportions`, `flip`, `draggable`,
 apply at once, even in the middle of a drag.
 
 Options that shape the controls (`resizable`, `rotatable`, `handles`, `hitRadius`,
-`boundsPadding`, `showHitAreas`, `showNormal`, `rotatorAnchor`, `rotatorOffset`,
+`boundsPadding`, `showHitAreas`, `adaptiveHandles`, `showNormal`, `rotatorAnchor`, `rotatorOffset`,
 `transformOrigin`, `restrict`, `container`, `controlsContainer`) redraw the handles. While a drag,
 resize or rotation is running, they wait until it ends. The redraw keeps the same
 `controls` element, with any nodes and classes you added to it, keeps a

@@ -77,6 +77,7 @@ export interface TransformStorage<M = unknown> {
     cursor?: string | null;
     handleCursor?: string | null;
     activeHandle?: Element | null;
+    cornersHidden?: boolean;
     guides?: GuideState | null;
     restriction?: Restriction | null;
     frame?: number;
@@ -106,6 +107,7 @@ export interface TransformOptions {
     hitRadius: number;
     boundsPadding: number | 'stroke';
     showHitAreas: boolean;
+    adaptiveHandles: boolean;
     guides: GuidesOptions | null;
     rotatable: boolean;
     scalable: boolean;

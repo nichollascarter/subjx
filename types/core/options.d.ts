@@ -323,6 +323,15 @@ export interface DragOptions {
      */
     showHitAreas?: boolean;
     /**
+     * Hide the corner handles while the box is narrower or lower than two and a half
+     * handle sizes, so they do not crowd the edge midpoint handles, and show them again
+     * above three sizes. The size is the larger of the handle diameter (its CSS `r` or
+     * width) and the hit area of `hitRadius`. The corner being dragged stays visible
+     * until it is released. After zooming the container call `fitControlsToSize()`
+     * @default true
+     */
+    adaptiveHandles?: boolean;
+    /**
      * Snap to edges and centers of other elements and of the container, showing
      * alignment guides: the whole box while dragging, the moving edge while resizing
      * (not for rotated elements) and the endpoint of a line. `true` uses the defaults

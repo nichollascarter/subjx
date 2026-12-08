@@ -30,6 +30,8 @@ const WIDTH_ONLY = [MIDDLE_LEFT, MIDDLE_RIGHT, LEFT_EDGE, RIGHT_EDGE];
 const HEIGHT_ONLY = [TOP_CENTER, BOTTOM_CENTER, BOTTOM_EDGE, TOP_EDGE];
 const POINTS = [START_POINT, END_POINT];
 
+export const CORNER_HANDLES = [TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT];
+
 const RESIZE_X = [MIDDLE_LEFT, MIDDLE_RIGHT, TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT, LEFT_EDGE, RIGHT_EDGE];
 const RESIZE_Y = [BOTTOM_RIGHT, BOTTOM_LEFT, BOTTOM_CENTER, TOP_RIGHT, TOP_LEFT, TOP_CENTER, TOP_EDGE, BOTTOM_EDGE];
 
@@ -73,3 +75,10 @@ export const resizeAxes = (handle: Helper, handles: TransformHandles) => {
         y: some(RESIZE_Y)
     };
 };
+
+const HIDE_CORNERS_AT = 2.5;
+const SHOW_CORNERS_AT = 3;
+
+export const cornersOverlap = (width: number, height: number, handleSize: number, hidden = false) => (
+    handleSize > 0 && Math.min(width, height) < handleSize * (hidden ? SHOW_CORNERS_AT : HIDE_CORNERS_AT)
+);

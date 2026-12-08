@@ -143,6 +143,7 @@ const defaultOptions = {
     hitRadius: 0,
     boundsPadding: 0,
     showHitAreas: false,
+    adaptiveHandles: true,
     guides: null,
     rotatable: true,
     scalable: false,
@@ -707,6 +708,70 @@ describe('Test handles option', () => {
 
         expect(draggable.storage.handles.p1).toBeUndefined();
         expect(draggable.storage.handles.p2).toBeDefined();
+
+        draggable.disable();
+    });
+});
+
+describe('Test adaptiveHandles option', () => {
+    const corners = ['tl', 'tr', 'bl', 'br'];
+    const middles = ['tc', 'ml', 'mr', 'bc'];
+    const isHidden = element => element.classList.contains('sjx-hidden');
+
+    it('hides svg corners and their hit areas on a box smaller than two handles', () => {
+        const draggable = subjx(svgElement).drag({ hitRadius: 10 });
+        const { handles, hitAreas } = draggable.storage;
+
+        corners.forEach(key => {
+            expect(isHidden(handles[key])).toBe(true);
+            expect(isHidden(hitAreas[key])).toBe(true);
+        });
+        middles.forEach(key => expect(isHidden(handles[key])).toBe(false));
+
+        draggable.disable();
+    });
+
+    it('keeps the dragged corner visible until it is released', () => {
+        const draggable = subjx(svgElement).drag();
+        const { handles } = draggable.storage;
+
+        handles.tl.dispatchEvent(createEMouseDown());
+        document.dispatchEvent(createEMouseMove());
+        jest.advanceTimersByTime(1001 / 60);
+
+        expect(isHidden(handles.tl)).toBe(false);
+        expect(isHidden(handles.br)).toBe(true);
+
+        document.dispatchEvent(createEMouseUp());
+
+        expect(isHidden(handles.tl)).toBe(true);
+
+        draggable.disable();
+    });
+
+    it('hides html corners using the css size of a handle', () => {
+        window.getComputedStyle = element => ({
+            getPropertyValue: prop => (element.classList.contains('sjx-hdl') && prop === 'width' ? '10px' : '')
+        });
+
+        const draggable = subjx(domElement).drag();
+        const { handles } = draggable.storage;
+
+        corners.forEach(key => expect(isHidden(handles[key])).toBe(true));
+        middles.forEach(key => expect(isHidden(handles[key])).toBe(false));
+
+        draggable.disable();
+    });
+
+    it('shows every handle when turned off', () => {
+        const draggable = subjx(svgElement).drag({ adaptiveHandles: false });
+        const { handles } = draggable.storage;
+
+        [...corners, ...middles].forEach(key => expect(isHidden(handles[key])).toBe(false));
+
+        draggable.update({ adaptiveHandles: true });
+
+        corners.forEach(key => expect(isHidden(draggable.storage.handles[key])).toBe(true));
 
         draggable.disable();
     });
