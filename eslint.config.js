@@ -1,4 +1,3 @@
-import babelParser from '@babel/eslint-parser';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import unicorn from 'eslint-plugin-unicorn';
@@ -45,26 +44,6 @@ export default [
                 ignore: [/^[A-Z][A-Za-z0-9]*\.ts$/]
             }]
         }
-    },
-    {
-        files: ['src/**/*.js'],
-        languageOptions: {
-            parser: babelParser,
-            parserOptions: {
-                ecmaVersion: 2020,
-                sourceType: 'module',
-                requireConfigFile: false,
-                babelOptions: {
-                    presets: ['@babel/preset-env']
-                }
-            },
-            globals: {
-                ...globals.browser,
-                ...globals.es2020,
-                ...globals.jest
-            }
-        },
-        rules
     },
     {
         files: ['src/**/*.ts'],

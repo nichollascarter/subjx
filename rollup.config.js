@@ -126,13 +126,7 @@ export default [
                     babel({
                         exclude: 'node_modules/**',
                         extensions,
-                        babelHelpers: 'runtime',
-                        plugins: [
-                            ['@babel/plugin-transform-runtime', {
-                                helpers: true,
-                                regenerator: true
-                            }]
-                        ],
+                        babelHelpers: 'bundled',
                         envName: 'cjs',
                     }),
                     serve(['public', 'dev']),
