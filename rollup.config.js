@@ -7,8 +7,9 @@ import livereload from 'rollup-plugin-livereload';
 
 const libraryName = 'subjx';
 
-const { NODE_ENV = 'production', LIVE_MODE = 'disable' } = process.env;
+const { NODE_ENV = 'production', LIVE_MODE = 'disable', E2E = 'disable' } = process.env;
 const liveMode = LIVE_MODE === 'enable';
+const e2eMode = E2E === 'enable';
 
 const production = NODE_ENV === 'production';
 const development = NODE_ENV === 'development';
@@ -106,7 +107,29 @@ const bundleConfigs = [
     }
 ];
 
-export default [
+const e2eConfig = {
+    input: umdInput,
+    output: [{
+        name: libraryName,
+        file: `.e2e/${libraryName}.js`,
+        format: 'umd',
+        exports: 'default'
+    }],
+    plugins: [
+        css({
+            output: 'subjx.css'
+        }),
+        resolve({ extensions }),
+        babel({
+            exclude: 'node_modules/**',
+            extensions,
+            babelHelpers: 'bundled',
+            envName: 'esm'
+        })
+    ]
+};
+
+export default e2eMode ? [e2eConfig] : [
     ...(
         liveMode
             ? [{
@@ -126,13 +149,7 @@ export default [
                     babel({
                         exclude: 'node_modules/**',
                         extensions,
-                        babelHelpers: 'runtime',
-                        plugins: [
-                            ['@babel/plugin-transform-runtime', {
-                                helpers: true,
-                                regenerator: true
-                            }]
-                        ],
+                        babelHelpers: 'bundled',
                         envName: 'cjs',
                     }),
                     serve(['public', 'dev']),

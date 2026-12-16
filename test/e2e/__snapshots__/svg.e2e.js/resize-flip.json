@@ -1,0 +1,14 @@
+{
+  "dims": {
+    "x": 40,
+    "y": 80,
+    "width": 60,
+    "height": 60,
+    "rotation": 0
+  },
+  "attrs": {
+    "x": "40",
+    "width": "60",
+    "transform": null
+  }
+}
