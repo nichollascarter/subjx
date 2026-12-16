@@ -868,6 +868,7 @@ export default class Draggable extends Transformable<Matrix, HTMLStorage> {
         this.storage = {
             ...this.storage,
             cached: {
+                ...this.storage.cached,
                 transformOrigin: multiplyMatrixAndPoint(
                     controlsMatrix,
                     center
@@ -915,6 +916,7 @@ export default class Draggable extends Transformable<Matrix, HTMLStorage> {
             this.storage = {
                 ...this.storage,
                 cached: {
+                    ...this.storage.cached,
                     transformOrigin: multiplyMatrixAndPoint(
                         translateMatrix,
                         transformOrigin
@@ -988,6 +990,7 @@ export default class Draggable extends Transformable<Matrix, HTMLStorage> {
             },
             ...(updateTransformOrigin ? {
                 cached: {
+                    ...this.storage.cached,
                     transformOrigin: multiplyMatrixAndPoint(
                         createTranslateMatrix(originDx, originDy),
                         transformOrigin

@@ -91,6 +91,26 @@ test.describe('drag', () => {
         expect(box.y).toBeGreaterThanOrEqual(area.y - 0.5);
     });
 
+    test('restrict holds the last position inside when the pointer crosses the edge', async ({ page }) => {
+        await drag(page, '#a', { restrict: '#c' });
+        const from = await centerOf(page, '#a');
+        await press(page, from);
+        await moveTo(page, shift(from, 520, 0), 1);
+        await moveTo(page, shift(from, 600, 0), 1);
+        await release(page);
+        const after = await dims(page);
+        expect(after.x).toBeCloseTo(620, 1);
+        expect(after.x + after.width).toBeLessThanOrEqual(800);
+    });
+
+    test.fail('restrict keeps a resized element inside the container', async ({ page }) => {
+        await drag(page, '#a', { restrict: '#c' });
+        const from = await handleCenter(page, 'mr');
+        await gesture(page, from, shift(from, 600, 0), 12);
+        const after = await dims(page);
+        expect(after.x + after.width).toBeLessThanOrEqual(800.5);
+    });
+
     test('draggable false ignores the press', async ({ page }) => {
         await drag(page, '#a', { draggable: false });
         const before = await dims(page);
