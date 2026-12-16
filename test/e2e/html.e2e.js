@@ -275,6 +275,18 @@ test.describe('mimic', () => {
         expect(b2.y - b.y).toBeCloseTo(15, 0);
         expect(await events(page)).toContain('two:dragEnd');
     });
+
+    test('each.resize from a top-left handle keeps the bottom-right corner of the others', async ({ page }) => {
+        await drag(page, '#a', { each: { resize: true } }, 'one', 'shared');
+        await drag(page, '#b', { each: { resize: true } }, 'two', 'shared');
+        const from = await handleCenter(page, 'tl', 'one');
+        await gesture(page, from, shift(from, -20, -10));
+        const b = await dims(page, 'two');
+        expect(b.x + b.width).toBeCloseTo(500, 1);
+        expect(b.y + b.height).toBeCloseTo(400, 1);
+        expect(b.width).toBeCloseTo(120, 1);
+        expect(b.height).toBeCloseTo(110, 1);
+    });
 });
 
 test.describe('api', () => {
@@ -294,6 +306,15 @@ test.describe('api', () => {
 
         await page.evaluate(() => window.dr.exeRotate({ delta: Math.PI / 2 }));
         expect((await dims(page)).rotation).toBeCloseTo(90, 0);
+    });
+
+    test('exeResize respects the sides it is given', async ({ page }) => {
+        await drag(page, '#a');
+        await page.evaluate(() => window.dr.exeResize({ dx: 20, dy: 0, revX: true, doW: true }));
+        const after = await dims(page);
+        expect(after.x).toBeCloseTo(80, 1);
+        expect(after.width).toBeCloseTo(170, 1);
+        expect(after.height).toBeCloseTo(70, 1);
     });
 
     test('applyAlignment moves the box to the container corner', async ({ page }) => {

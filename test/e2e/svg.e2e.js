@@ -259,6 +259,20 @@ test.describe('group', () => {
     });
 });
 
+test.describe('mimic', () => {
+    test('each.resize from a top-left handle keeps the bottom-right corner of the others', async ({ page }) => {
+        await drag(page, '#r', { each: { resize: true } }, 'dr', 'shared');
+        await drag(page, '#r2', { each: { resize: true } }, 'two', 'shared');
+        const from = await handleCenter(page, 'tl');
+        await gesture(page, from, shift(from, -20, -10));
+        const other = await dims(page, 'two');
+        expect(other.x + other.width).toBeCloseTo(380, 1);
+        expect(other.y + other.height).toBeCloseTo(250, 1);
+        expect(other.width).toBeCloseTo(100, 1);
+        expect(other.height).toBeCloseTo(60, 1);
+    });
+});
+
 test.describe('frame', () => {
     test('boundsPadding grows the frame', async ({ page }) => {
         await drag(page, '#r', { boundsPadding: 10 });
@@ -333,6 +347,15 @@ test.describe('api', () => {
         await page.evaluate(() => window.dr.exeResize({ dx: 20, dy: 10 }));
         await page.evaluate(() => window.dr.exeRotate({ delta: Math.PI / 2 }));
         expect(snapshot({ attrs: await attrs(page, '#r', ['x', 'y', 'width', 'height', 'transform']), dims: await dims(page) })).toMatchSnapshot('api-exe.json');
+    });
+
+    test('exeResize respects the sides it is given', async ({ page }) => {
+        await drag(page, '#r');
+        await page.evaluate(() => window.dr.exeResize({ dx: 20, dy: 0, revX: true, doW: true }));
+        const after = await dims(page);
+        expect(after.x).toBeCloseTo(80, 1);
+        expect(after.width).toBeCloseTo(140, 1);
+        expect(after.height).toBeCloseTo(60, 1);
     });
 
     test('restrict stops at the far svg edge', async ({ page }) => {

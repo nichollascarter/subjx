@@ -952,7 +952,8 @@ export default abstract class Transformable<
 
         this.storage = {
             ...this.storage,
-            ...this.getCommonState()
+            ...this.getCommonState(),
+            ...rest
         };
 
         super.emitEvent(`${actionName}Start`, { clientX, clientY });
@@ -1142,6 +1143,14 @@ export default abstract class Transformable<
         if (!resizable) return;
 
         this.prepareState({ revX, revY, doW, doH });
+
+        this.storage = {
+            ...this.storage,
+            revX,
+            revY,
+            doW,
+            doH
+        };
 
         elements.forEach((element) => {
             this.resize({ element, dx, dy });
