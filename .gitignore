@@ -1,3 +1,6 @@
 node_modules/
 coverage/
 dev/
+.e2e/
+test-results/
+playwright-report/

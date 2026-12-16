@@ -1,0 +1,16 @@
+{
+  "attrs": {
+    "x": "100",
+    "y": "80",
+    "width": "140",
+    "height": "70",
+    "transform": "matrix(0,1,-1,0,295,-50)"
+  },
+  "dims": {
+    "x": 215,
+    "y": 50,
+    "width": 140,
+    "height": 70,
+    "rotation": 90
+  }
+}

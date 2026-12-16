@@ -34,6 +34,8 @@
         "test": "jest",
         "test:coverage": "jest --coverage",
         "test:types": "tsc -p test/types",
+        "build:e2e": "cross-env NODE_ENV=development E2E=enable rollup -c",
+        "test:e2e": "npm run build:e2e && playwright test",
         "publish:local": "npm run test && npm run build:all && sh ./scripts/publish-local.sh",
         "semantic-release": "semantic-release"
     },
@@ -41,6 +43,7 @@
         "@babel/core": "^7.26.0",
         "@babel/preset-env": "^7.26.0",
         "@babel/preset-typescript": "^7.29.7",
+        "@playwright/test": "^1.66.0",
         "@rollup/plugin-babel": "^6.0.4",
         "@rollup/plugin-node-resolve": "^15.2.3",
         "@rollup/plugin-terser": "^1.0.0",
